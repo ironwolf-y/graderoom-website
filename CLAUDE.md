@@ -221,8 +221,9 @@ and type is in `server/recap.js`: pure functions, so `node server/recapTests.js`
 Nothing is saved on user docs. `GET /recap?term=&semester=` works the story out from stored grades and `alerts.lastUpdated` each time
 (`getRecap()`), and only the count of each type is saved, in `recap_built`: `process_recap.js`, forked on boot and hourly, counts a
 semester once after its `drop`. The "% of students" line shows from 50 students up.
-- `recapSemesters` lists each semester's `start`, `end` (days and syncs count up to it) and `drop` (when it opens). Add one for each new
-  semester. Off production every semester is open.
+- `recapSemesters` lists each semester's `start`, `end` (days and syncs count up to it) and `drop`. Add one for each new semester. A Recap
+  opens for a student once their grades have classes in a later semester (`hasEnded()`), or on `drop` without one. Off production a semester
+  still going is open too.
 - `percentSteps()` rebuilds a class's grade after each sync by walking back from the current one, since only the values before a sync are
   saved. Syncs made while PowerSchool is locked have no percent, so it is worked out from the assignments and the student's saved weights
   (`calculatePercent()`, the same sum as `getOverallGrade()` in `authorized_index.js`: change both together), and only if those weights
@@ -233,7 +234,9 @@ semester once after its `drop`. The "% of students" line shows from 50 students 
   weights reproduce PowerSchool's final. How far a grade moved on the day isn't used: early on, any homework moves it a lot.
 - Copy never comments on a falling or low grade. The share image (`recap_share.js`) is given only the type, semester and stats, so no
   grade or name can reach it.
-- `recap_card.ejs` is the shell (More > Your Recap, and opening by itself once per browser: `recapSeen:<username>:<term><semester>`). It loads
+- `recap_card.ejs` is the shell (More > Your Recap, and opening by itself once per browser after a semester
+  ends: `recapSeen:<username>:<term><semester>`). A sync that finds a new semester ends in a reload with the changes card open, so it waits for
+  every card to close. It loads
   `recap.css`, `recap.js` (player), `recap_share.js` and `recap_slides.js` on first open. Slide colors are the same in every theme.
 - `npm run recap_types` prints how students split across the types and why others have no Recap, and writes nothing. `npm run recap_seed`
   makes local accounts to try it with (`recapfull`, `recapsparse`, `recapfalling`, `recaplong`, `recapfew`).

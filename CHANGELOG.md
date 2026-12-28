@@ -54,7 +54,7 @@
 
 ## [Beta 9.1.5] - 2026-12-28
 ### Added
-- A new Semester Recap for Bellarmine students, opening at the end of the spring semester (More > Your Recap)
+- A new Semester Recap for Bellarmine students, which opens when your semester ends (More > Your Recap)
 
 ## [Stable 9.1.4] - 2026-12-22
 ### Removed

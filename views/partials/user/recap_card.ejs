@@ -110,17 +110,24 @@
         Recap.play(story, stage, {semesters: recapSemesters, onPick: showRecap, colors: appearance.classColors});
     }
 
-    // The newest one opens by itself, once per browser
+    // Opens by itself, once per browser, after a semester ends. When a sync finds a new semester, the page gets the old one's
+    // finals, reloads and shows what changed, so this waits for that card to close
     (() => {
-        let newest = recapSemesters[0], seenKey = `recapSeen:${recapUser}:${recapKey(newest)}`, today = new Date().toDateString();
+        let pick = recapSemesters.find(s => s.ended) ?? recapSemesters[0], seenKey = `recapSeen:${recapUser}:${recapKey(pick)}`, today = new Date().toDateString();
         // Holds "1" once it has played, or the last day there wasn't enough for one, so that isn't worked out on every page load
         if (["1", today].includes(localStorage.getItem(seenKey))) return;
-        let busy = () => cardsDisplayed.length || document.documentElement.classList.contains("offline");
+        let busy = () => cardsDisplayed.length || document.hidden || document.documentElement.classList.contains("offline")
+            || $("#clickBarrier").hasClass("blocking") || $("input:focus, textarea:focus").length;
+        let free = async () => {
+            while (busy()) await new Promise(resolve => setTimeout(resolve, 500));
+        };
         window.addEventListener("load", () => setTimeout(async () => {
-            if (busy()) return;
-            let story = await loadRecap(newest).catch(() => null);
+            await free();
+            let story = await loadRecap(pick).catch(() => null);
             if (story && !story.eligible) localStorage.setItem(seenKey, today);
-            if (story?.eligible && !busy()) showRecap(recapKey(newest));
+            if (!story?.eligible) return;
+            await free();
+            if (localStorage.getItem(seenKey) !== "1") showRecap(recapKey(pick));
         }, 1500));
     })();
 </script>

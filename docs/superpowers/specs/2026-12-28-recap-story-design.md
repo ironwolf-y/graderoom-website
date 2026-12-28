@@ -121,15 +121,15 @@ the clipboard, or download it if that fails. The old Recap's sharing code handle
 
 - **Bellarmine only at launch** (call, as before). Semester dates are listed per school, so Notre Dame can be added later by adding dates.
   BASIS uses trimesters and is out of scope.
-- **Launches in May 2027** with Spring 2027, as the changelog promises. Fall 2026 is there to browse too, since the old Recap was
-  removed before that one opened (call). Older semesters are not included.
-- Each semester has a `start`, an `end` (days and syncs count up to it) and a `drop` (when it opens, on stable and beta alike). Fall 2026
-  runs Aug 13 to Dec 28, 2026, and drops with Spring 2027, so deploying early shows nobody anything.
-  Spring 2027's dates come from the owner when the school calendar is settled.
+- **Opens when a student's semester ends** (owner, after the first build): as soon as their grades have classes in a later semester, or on the
+  semester's `drop` date if they haven't synced since. An empty later semester doesn't count. This replaces the May 2027 launch: once deployed, Fall
+  2026 opens for each student in January.
+- Each semester has a `start`, an `end` (days and syncs count up to it) and a `drop`, which is also when types are counted for the "% of students".
+  Fall 2026 runs Aug 13 to Dec 28, 2026. Its `drop` and Spring 2027's dates are placeholders until the owner gives them. Older semesters are not included.
 - **Eligible**: at least 20 listed assignments and one class with a final percent. Others with grades that semester see a short
   "not enough this semester" message instead.
-- More > Your Recap opens it. The newest one also opens by itself once per browser, for eligible students, when no other card is
-  open. A picker on the cover switches semester if there is more than one.
+- More > Your Recap opens it. The one that just ended also opens by itself once per browser, for eligible students, as soon as no other
+  card is open. A picker on the cover switches semester if there is more than one.
 - It is called Recap everywhere. "Wrapped" is Spotify's registered name, so it isn't used in copy, or in new code.
 
 ## Data

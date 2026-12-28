@@ -3,12 +3,12 @@ const {Schools} = require("./enums");
 
 const date = (y, m, d) => new Date(y, m - 1, d).getTime();
 
-// Days and syncs count from start up to end; the story opens at drop.
-// Spring's dates and both drops are provisional until the school calendar is settled.
+// Days and syncs count from start up to end. A story opens when the student's next semester shows up, or at drop, which is also when
+// types are counted school-wide. Spring's dates and both drops are provisional until the school calendar is settled.
 const recapSemesters = {
     [Schools.BELL]: {
         "26-27": {
-            S1: {start: date(2026, 8, 13), end: date(2026, 12, 28), drop: date(2027, 5, 31)},
+            S1: {start: date(2026, 8, 13), end: date(2026, 12, 28), drop: date(2027, 1, 20)},
             S2: {start: date(2027, 1, 6), end: date(2027, 5, 31), drop: date(2027, 5, 31)}
         }
     }
@@ -60,13 +60,17 @@ const isPerfect = (g) => isGraded(g) && g.points_gotten >= g.points_possible;
 const allSemesters = () => Object.entries(recapSemesters).flatMap(([school, terms]) => Object.entries(terms).flatMap(([term, semesters]) =>
     Object.entries(semesters).map(([semester, range]) => ({school, term, semester, ...range}))));
 
-// Off production every semester is open, so Recap can be tried before its drop
-const isOpen = (school, term, semester, now, production) =>
-    allSemesters().some(s => s.school === school && s.term === term && s.semester === semester && (!production || now >= s.drop));
+// A semester is over once the student's grades have classes in a later one, or on its drop date for anyone who hasn't synced since.
+// An empty later one doesn't count: Bellarmine's PowerSchool is on one over winter break
+function hasEnded({term, semester, drop}, grades, now) {
+    return now >= drop || Object.entries(grades).some(([t, semesters]) => Object.entries(semesters).some(([s, classes]) => t + s > term + semester && classes.length));
+}
 
+// Newest first. Off production one still going is open too, so Recap can be tried early
 function openSemesters(school, grades, now, production) {
-    return allSemesters().filter(s => s.school === school && grades[s.term]?.[s.semester]?.length && isOpen(school, s.term, s.semester, now, production))
-        .sort((a, b) => b.start - a.start).map(({term, semester}) => ({term, semester}));
+    return allSemesters().filter(s => s.school === school && grades[s.term]?.[s.semester]?.length)
+        .sort((a, b) => b.start - a.start).map(s => ({term: s.term, semester: s.semester, ended: hasEnded(s, grades, now)}))
+        .filter(s => s.ended || !production);
 }
 
 function weekStarts(classes, range) {
@@ -407,6 +411,6 @@ function buildStory(user, term, semester, nonAcademic = new Set()) {
 }
 
 module.exports = {
-    RULES, TYPES, recapSemesters, allSemesters, isOpen, openSemesters, weekStarts, calculatePercent, percentSteps, gradeHistory, finalPercent, weekly, isGraded, isPerfect, makeTracks, pileSlide,
+    RULES, TYPES, recapSemesters, allSemesters, openSemesters, weekStarts, calculatePercent, percentSteps, gradeHistory, finalPercent, weekly, isGraded, isPerfect, makeTracks, pileSlide,
     weekSlide, graphSlide, moverSlide, raceSlide, activeDays, longestStreak, pickType, buildStory
 };

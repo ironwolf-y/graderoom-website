@@ -14,7 +14,7 @@ exports.run = (check) => {
 };
 
 function testHistory(check) {
-    let range = {start: D(8, 13), end: D(12, 28), drop: D(5, 31, 2027)};
+    let range = {start: D(8, 13), end: D(12, 28), drop: D(1, 20, 2027)};
     check(recapSemesters.bellarmine["26-27"].S1, range, "Fall 2026 dates");
 
     let a = (id, date) => assignment(id, date, 9, 10);
@@ -77,10 +77,15 @@ function testHistory(check) {
     check([weeks[0], weeks.at(-1)], [D(8, 10), D(10, 12)], "A mistyped year doesn't stretch the weeks");
     check(weekly([{t: D(8, 20), percent: 90}, {t: D(9, 2), percent: 95}], [D(8, 10), D(8, 17), D(8, 24), D(8, 31)]), [null, 90, 90, 95], "Weeks hold the last known value");
 
-    check(openSemesters("bellarmine", {"26-27": {S1: [{}]}}, D(1, 5, 2027), true), [], "Nothing opens before its drop");
-    check(openSemesters("bellarmine", {"26-27": {S1: [{}]}}, D(1, 5, 2027), false), [{term: "26-27", semester: "S1"}], "Everything is open off production");
-    check(openSemesters("bellarmine", {"26-27": {S1: [{}], S2: [{}]}}, D(5, 31, 2027), true),
-        [{term: "26-27", semester: "S2"}, {term: "26-27", semester: "S1"}], "Newest semester comes first");
+    let open = (semesters, now, production = true) => openSemesters("bellarmine", {"26-27": semesters}, now, production).map(s => [s.semester, s.ended]);
+    check(open({S1: [{}]}, D(12, 20)), [], "A semester still going has no Recap");
+    check(open({S1: [{}], S2: [{}]}, D(1, 7, 2027)), [["S1", true]], "It opens once the student's grades have moved on to the next one");
+    check(open({S1: [{}], S2: []}, D(12, 20)), [], "The empty semester PowerSchool shows over winter break doesn't count");
+    check(open({S2: [{}], S3: [{}]}, D(5, 30, 2027)), [["S2", true]], "Summer classes end the spring");
+    check(openSemesters("bellarmine", {"26-27": {S2: [{}]}, "27-28": {S1: [{}]}}, D(5, 30, 2027), true).length, 1, "So does the next year");
+    check([open({S1: [{}]}, D(1, 19, 2027)), open({S1: [{}]}, D(1, 20, 2027))], [[], [["S1", true]]], "Without a newer semester it opens on its drop date");
+    check(open({S1: [{}], S2: [{}]}, D(5, 31, 2027)), [["S2", true], ["S1", true]], "Newest semester comes first");
+    check(open({S1: [{}], S2: [{}]}, D(1, 7, 2027), false), [["S2", false], ["S1", true]], "Off production one still going is open too, but marked");
     check(openSemesters("ndsj", {"26-27": {S1: [{}]}}, D(7, 1, 2027), true), [], "Other schools have none");
 }
 

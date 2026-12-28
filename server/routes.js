@@ -5,7 +5,7 @@ const _ = require("lodash");
 const socketManager = require("./socketManager");
 
 const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay, fetchDiscordUser, effectiveSyncPeriod, minSyncPeriod, syncPeriodOptions, sessionRememberPeriod, resetLink, visitsTrackedFrom, newBadge, usesExtension} = require("./dbHelpers");
-const {isOpen, openSemesters} = require("./recap");
+const {openSemesters} = require("./recap");
 const productionEnv = process.env.NODE_ENV === "production";
 const {Schools, PrettySchools, SchoolAbbr, Constants} = require("./enums");
 const {checkReturnTo, isLoggedIn, isAdmin, isInternalApiAuthenticated, inRecentTerm, deviceOf, authRateLimit} = require("./middleware");
@@ -636,7 +636,8 @@ module.exports = function (app, passport) {
 
     app.get("/recap", [isLoggedIn], async (req, res) => {
         let {term, semester} = req.query;
-        if (!isOpen(req.user.school, term, semester, Date.now(), productionEnv)) {
+        let grades = (await dbClient.getAllGrades(req.user.username)).data.value ?? {};
+        if (!openSemesters(req.user.school, grades, Date.now(), productionEnv).some(s => s.term === term && s.semester === semester)) {
             return res.sendStatus(404);
         }
         let {success, data} = await dbClient.getRecap(req.user.username, term, semester);
